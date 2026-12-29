@@ -1,11 +1,11 @@
 {
-    "name": "SkillFlow",
-    "short_name": "SkillFlow",
+    "name": "Pawwia",
+    "short_name": "Pawwia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "SkillFlow - a guided learning and skill development app.",
+    "background_color": "#0F766E",
+    "theme_color": "#0F766E",
+    "description": "Pawwia - Local Community Pet Directory.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

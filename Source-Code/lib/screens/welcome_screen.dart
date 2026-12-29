@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/skillflow_logo.dart';
+import '../widgets/pawwia_logo.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({
@@ -14,10 +14,10 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
@@ -25,44 +25,97 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              const Center(child: SkillFlowLogo(size: 150)),
+              const Center(child: PawwiaLogo(size: 112)),
               const SizedBox(height: 24),
               Text(
-                'Welcome to SkillFlow',
+                'Welcome to Pawwia',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                style: theme.textTheme.headlineMedium?.copyWith(
                   color: colors.primary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Discover new skills, follow guided lessons, and grow at your own pace.',
+                'Connect with neighbors, keep pet records safe, and reunite missing pets faster.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 28),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: const [
+                  _FeaturePill(icon: Icons.pets_outlined, label: 'Pet Directory'),
+                  _FeaturePill(
+                    icon: Icons.campaign_outlined,
+                    label: 'Local Updates',
+                  ),
+                  _FeaturePill(
+                    icon: Icons.warning_amber_rounded,
+                    label: 'Missing Alerts',
+                  ),
+                ],
               ),
               const Spacer(),
               FilledButton(
                 key: const Key('get_started_button'),
                 onPressed: onGetStarted,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
+                  minimumSize: const Size.fromHeight(54),
                 ),
-                child: const Text('Get Started'),
+                child: const Text('Create Account'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('login_button'),
                 onPressed: onLogin,
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
+                  minimumSize: const Size.fromHeight(54),
                 ),
-                child: const Text('Login'),
+                child: const Text('Sign In'),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FeaturePill extends StatelessWidget {
+  const _FeaturePill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: colors.primary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
+          ),
+        ],
       ),
     );
   }

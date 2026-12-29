@@ -1,201 +1,236 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'models/skillflow_data.dart';
+import 'models/pawwia_models.dart';
+import 'screens/admin_dashboard_screen.dart';
 import 'screens/auth_screens.dart';
-import 'screens/centre_screens.dart';
-import 'screens/course_screens.dart';
+import 'screens/community_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/saved_profile_screens.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/pet_detail_screen.dart';
+import 'screens/pet_directory_screen.dart';
+import 'screens/pet_form_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/pawwia_store.dart';
 import 'theme/app_theme.dart';
 
-class SkillFlowApp extends StatefulWidget {
-  const SkillFlowApp({super.key});
+enum _AuthScreen { welcome, login, signup }
+
+class PawwiaApp extends StatefulWidget {
+  const PawwiaApp({super.key, this.store});
+
+  final PawwiaStore? store;
 
   @override
-  State<SkillFlowApp> createState() => _SkillFlowAppState();
+  State<PawwiaApp> createState() => _PawwiaAppState();
 }
 
-class _SkillFlowAppState extends State<SkillFlowApp> {
+class _PawwiaAppState extends State<PawwiaApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  int _selectedIndex = 0;
-  bool _showSplash = true;
-  bool _showWelcome = true;
-  bool _showLogin = false;
-  bool _showRegistration = false;
-  String _profileName = 'SkillFlow Learner';
-  String _profileEmail = 'learner@skillflow.app';
-  String _profilePhone = '+91 98765 43210';
-  final Set<String> _favouriteIds = {};
+  late final PawwiaStore _store;
+  late final bool _ownsStore;
 
-  void _openMainApp() {
-    setState(() {
-      _showWelcome = false;
-      _showSplash = false;
-      _showLogin = false;
-      _showRegistration = false;
-      _selectedIndex = 0;
-    });
+  bool _showSplash = true;
+  bool _ready = false;
+  _AuthScreen _authScreen = _AuthScreen.welcome;
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsStore = widget.store == null;
+    _store = widget.store ?? PawwiaStore();
+    _initStore();
   }
 
-  void _openCourse(SkillCourse course) {
+  Future<void> _initStore() async {
+    await _store.initialize();
+    if (mounted) {
+      setState(() => _ready = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsStore) {
+      _store.dispose();
+    }
+    super.dispose();
+  }
+
+  void _openPetDetail(PetRecord pet) {
     _navigatorKey.currentState?.push(
       MaterialPageRoute<void>(
-        builder: (_) => StatefulBuilder(
-          builder: (detailContext, setDetailState) => CourseDetailsScreen(
-            course: course,
-            isFavourite: _favouriteIds.contains(course.id),
-            onFavourite: () {
-              setState(() {
-                if (_favouriteIds.contains(course.id)) {
-                  _favouriteIds.remove(course.id);
-                } else {
-                  _favouriteIds.add(course.id);
-                }
-              });
-              setDetailState(() {});
-            },
+        builder: (routeContext) => PetDetailScreen(
+          store: _store,
+          petId: pet.id,
+          onEdit: (current) => _openPetForm(existingPet: current),
+          onReportMissing: (current) => showMissingReportDialog(
+            routeContext,
+            _store,
+            fromPet: current,
           ),
         ),
       ),
     );
   }
 
-  void _openCentre(TrainingCentre centre) {
+  void _openPetForm({PetRecord? existingPet}) {
     _navigatorKey.currentState?.push(
       MaterialPageRoute<void>(
-        builder: (_) => CentreDetailsScreen(centre: centre),
+        builder: (_) => PetFormScreen(store: _store, existingPet: existingPet),
+      ),
+    );
+  }
+
+  void _openNotifications() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsScreen(store: _store),
+      ),
+    );
+  }
+
+  void _openAdminDashboard() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminDashboardScreen(
+          store: _store,
+          onOpenPet: _openPetDetail,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'SkillFlow',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.light,
-      home: _showSplash
-          ? SplashScreen(onFinished: () => setState(() => _showSplash = false))
-          : _showWelcome
-              ? WelcomeScreen(
-                  onGetStarted: () => setState(() {
-                    _showWelcome = false;
-                    _showRegistration = true;
-                  }),
-                  onLogin: () => setState(() {
-                    _showWelcome = false;
-                    _showLogin = true;
-                  }),
-                )
-              : _showRegistration
-                  ? RegistrationScreen(
-                      onRegistered: (name, email, phone) {
-                        setState(() {
-                          _profileName = name;
-                          _profileEmail = email;
-                          _profilePhone = phone;
-                        });
-                        _openMainApp();
-                      },
-                    )
-                  : _showLogin
-                      ? LoginScreen(
-                          onLogin: _openMainApp,
-                          onBack: () => setState(() {
-                            _showLogin = false;
-                            _showWelcome = true;
-                          }),
-                          onForgotPassword: () {
-                            _navigatorKey.currentState?.push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const ForgotPasswordScreen(),
-                              ),
-                            );
-                          },
-                        )
-                      : Scaffold(
-                          body: IndexedStack(
-                            index: _selectedIndex,
-                            children: [
-                              HomeScreen(
-                                onCourse: _openCourse,
-                                onCentre: _openCentre,
-                              ),
-                              ExploreScreen(
-                                onCourse: _openCourse,
-                                onCompare: () {
-                                  _navigatorKey.currentState?.push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const CourseComparisonScreen(),
-                                    ),
-                                  );
-                                },
-                                onCentres: () {
-                                  _navigatorKey.currentState?.push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => CentreListScreen(onCentre: _openCentre),
-                                    ),
-                                  );
-                                },
-                              ),
-                              SavedScreen(
-                                favouriteIds: _favouriteIds,
-                                onCourse: _openCourse,
-                              ),
-                              ProfileScreen(
-                                name: _profileName,
-                                email: _profileEmail,
-                                phone: _profilePhone,
-                                onEdit: (name, email, phone) {
-                                  setState(() {
-                                    _profileName = name;
-                                    _profileEmail = email;
-                                    _profilePhone = phone;
-                                  });
-                                },
-                                onLogout: () => setState(() {
-                                  _showWelcome = true;
-                                  _showLogin = false;
-                                  _showRegistration = false;
-                                  _selectedIndex = 0;
-                                }),
-                              ),
-                            ],
-                          ),
-                          bottomNavigationBar: NavigationBar(
-                            selectedIndex: _selectedIndex,
-                            onDestinationSelected: (index) =>
-                                setState(() => _selectedIndex = index),
-                            destinations: const [
-                              NavigationDestination(
-                                icon: Icon(Icons.home_outlined),
-                                selectedIcon: Icon(Icons.home),
-                                label: 'Home',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.explore_outlined),
-                                selectedIcon: Icon(Icons.explore),
-                                label: 'Explore',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.favorite_outline),
-                                selectedIcon: Icon(Icons.favorite),
-                                label: 'Saved',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.person_outline),
-                                selectedIcon: Icon(Icons.person),
-                                label: 'Profile',
-                              ),
-                            ],
-                          ),
-                        ),
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        final isDark = _store.settings.darkMode;
+        return MaterialApp(
+          navigatorKey: _navigatorKey,
+          title: 'Pawwia',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          home: _buildHome(),
+        );
+      },
+    );
+  }
+
+  Widget _buildHome() {
+    if (_showSplash || !_ready) {
+      return SplashScreen(
+        onFinished: () => setState(() => _showSplash = false),
+      );
+    }
+
+    if (!_store.isAuthenticated) {
+      return switch (_authScreen) {
+        _AuthScreen.welcome => WelcomeScreen(
+          onGetStarted: () => setState(() => _authScreen = _AuthScreen.signup),
+          onLogin: () => setState(() => _authScreen = _AuthScreen.login),
+        ),
+        _AuthScreen.login => LoginScreen(
+          store: _store,
+          onAuthenticated: () => setState(() => _selectedIndex = 0),
+          onBack: () => setState(() => _authScreen = _AuthScreen.welcome),
+          onGoToSignUp: () => setState(() => _authScreen = _AuthScreen.signup),
+          onForgotPassword: () {
+            _navigatorKey.currentState?.push(
+              MaterialPageRoute<void>(
+                builder: (_) => ForgotPasswordScreen(store: _store),
+              ),
+            );
+          },
+        ),
+        _AuthScreen.signup => RegistrationScreen(
+          store: _store,
+          onAuthenticated: () => setState(() => _selectedIndex = 0),
+          onBack: () => setState(() => _authScreen = _AuthScreen.welcome),
+        ),
+      };
+    }
+
+    return Scaffold(
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          HomeScreen(
+            store: _store,
+            onOpenPet: _openPetDetail,
+            onAddPet: _openPetForm,
+            onOpenDirectory: () => setState(() => _selectedIndex = 1),
+            onOpenCommunity: () => setState(() => _selectedIndex = 2),
+            onReportMissing: () => showMissingReportDialog(
+              _navigatorKey.currentContext ?? context,
+              _store,
+            ),
+            onOpenNotifications: _openNotifications,
+            onOpenAdmin: _openAdminDashboard,
+          ),
+          PetDirectoryScreen(
+            store: _store,
+            onOpenPet: _openPetDetail,
+            onAddPet: _openPetForm,
+          ),
+          CommunityScreen(
+            store: _store,
+            onOpenNotifications: _openNotifications,
+          ),
+          ProfileScreen(
+            store: _store,
+            onOpenPet: _openPetDetail,
+            onAddPet: _openPetForm,
+          ),
+          SettingsScreen(
+            store: _store,
+            onOpenProfile: () => setState(() => _selectedIndex = 3),
+            onOpenAdmin: _openAdminDashboard,
+            onLogout: () => setState(() {
+              _authScreen = _AuthScreen.welcome;
+              _selectedIndex = 0;
+            }),
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pets_outlined),
+            selectedIcon: Icon(Icons.pets),
+            label: 'Directory',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.campaign_outlined),
+            selectedIcon: Icon(Icons.campaign),
+            label: 'Updates',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
+        ],
+      ),
     );
   }
 }

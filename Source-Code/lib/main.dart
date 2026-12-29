@@ -3,5 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 
 void main() {
-  runApp(const SkillFlowApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const PawwiaApp());
 }
